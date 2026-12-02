@@ -1,6 +1,11 @@
 cmake_minimum_required(VERSION 3.20)
 project(quickshell VERSION "0.3.2" LANGUAGES CXX C)
 
+# Honour the pinned build hook's no-registry policy with the current option.
+if(CMAKE_EXPORT_NO_PACKAGE_REGISTRY)
+    set(CMAKE_EXPORT_PACKAGE_REGISTRY OFF)
+endif()
+
 set(UNRELEASED_FEATURES)
 
 set(QT_MIN_VERSION "6.6.0")
