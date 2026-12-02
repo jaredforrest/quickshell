@@ -170,7 +170,10 @@ public:
 	}
 
 	[[nodiscard]] QList<QObject*> values() override {
-		return *reinterpret_cast<QList<QObject*>*>(&this->mValuesList);
+		QList<QObject*> result;
+		result.reserve(this->mValuesList.size());
+		for (auto* object: this->mValuesList) result.append(reinterpret_cast<QObject*>(object));
+		return result;
 	}
 
 private:

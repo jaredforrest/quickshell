@@ -31,8 +31,6 @@
 #include "node.hpp"
 #include "qml.hpp"
 
-#pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Wmissing-designated-field-initializers"
 
 namespace qs::service::pipewire {
 
@@ -71,13 +69,15 @@ private:
 	QVector<float> channelPeaks;
 };
 
-const pw_stream_events PwPeakStream::EVENTS = {
-    .version = PW_VERSION_STREAM_EVENTS,
-    .destroy = &PwPeakStream::onDestroy,
-    .state_changed = &PwPeakStream::onStateChanged,
-    .param_changed = &PwPeakStream::onParamChanged,
-    .process = &PwPeakStream::onProcess,
-};
+const pw_stream_events PwPeakStream::EVENTS = [] {
+	pw_stream_events events {};
+	events.version = PW_VERSION_STREAM_EVENTS;
+	events.destroy = &PwPeakStream::onDestroy;
+	events.state_changed = &PwPeakStream::onStateChanged;
+	events.param_changed = &PwPeakStream::onParamChanged;
+	events.process = &PwPeakStream::onProcess;
+	return events;
+}();
 
 bool PwPeakStream::start() {
 	auto* core = PwConnection::instance()->registry.core;
@@ -422,4 +422,3 @@ void PwNodePeakMonitor::rebuildStream() {
 
 } // namespace qs::service::pipewire
 
-#pragma GCC diagnostic pop

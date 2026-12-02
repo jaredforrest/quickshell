@@ -1,5 +1,8 @@
 #pragma once
 
+Q_MOC_INCLUDE("services/pipewire/metadata.hpp")
+Q_MOC_INCLUDE("services/pipewire/node.hpp")
+
 #include <qobject.h>
 #include <qtmetamacros.h>
 

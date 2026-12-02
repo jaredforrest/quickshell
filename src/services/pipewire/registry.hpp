@@ -1,5 +1,9 @@
 #pragma once
 
+Q_MOC_INCLUDE("services/pipewire/metadata.hpp")
+Q_MOC_INCLUDE("services/pipewire/node.hpp")
+Q_MOC_INCLUDE("services/pipewire/link.hpp")
+
 #include <pipewire/core.h>
 #include <pipewire/proxy.h>
 #include <qcontainerfwd.h>

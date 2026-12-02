@@ -85,7 +85,10 @@ boption(NETWORK "Network" ON)
 include(cmake/install-qml-module.cmake)
 include(cmake/util.cmake)
 
-add_compile_options(-Wall -Wextra -Wno-vla-cxx-extension)
+add_compile_options(-Wall -Wextra)
+
+# MOC includes use source-root-relative paths, including across modules.
+include_directories(${CMAKE_CURRENT_SOURCE_DIR}/src)
 
 # pipewire defines these, breaking PCH
 add_compile_definitions(_REENTRANT)

@@ -1,5 +1,7 @@
 #pragma once
 
+Q_MOC_INCLUDE("wayland/toplevel/wlr_toplevel.hpp")
+
 #include <qlist.h>
 #include <qobject.h>
 #include <qqmlintegration.h>

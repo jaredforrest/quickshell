@@ -1,6 +1,6 @@
 #include "jsonadapter.hpp"
 
-#include <qassociativeiterable.h>
+#include <qmetaassociation.h>
 #include <qcontainerfwd.h>
 #include <qjsonarray.h>
 #include <qjsondocument.h>
@@ -16,7 +16,7 @@
 #include <qqmlengine.h>
 #include <qqmlinfo.h>
 #include <qqmllist.h>
-#include <qsequentialiterable.h>
+#include <qmetasequence.h>
 #include <qstringview.h>
 #include <qvariant.h>
 
@@ -140,9 +140,9 @@ QJsonObject JsonAdapter::serializeRec(const QObject* obj, const QMetaObject* bas
 				auto jsonVal = QJsonValue::fromVariant(val);
 
 				if (jsonVal.isNull() && !val.isNull() && val.isValid()) {
-					if (val.canConvert<QAssociativeIterable>()) {
+					if (val.canConvert<QMetaAssociation::Iterable>()) {
 						val.convert(QMetaType::fromType<QVariantMap>());
-					} else if (val.canConvert<QSequentialIterable>()) {
+					} else if (val.canConvert<QMetaSequence::Iterable>()) {
 						val.convert(QMetaType::fromType<QVariantList>());
 					}
 
@@ -267,13 +267,13 @@ void JsonAdapter::deserializeRec(const QJsonObject& json, QObject* obj, const QM
 					prop.write(obj, convVariant);
 				} else {
 					auto pval = prop.read(obj);
-					if (variant.canConvert<QSequentialIterable>() && pval.canView<QSequentialIterable>()) {
+					if (variant.canConvert<QMetaSequence::Iterable>() && pval.canView<QMetaSequence::Iterable>()) {
 						auto targetv = QVariant(pval.metaType());
-						auto target = targetv.view<QSequentialIterable>().metaContainer();
+						auto target = targetv.view<QMetaSequence::Iterable>().metaContainer();
 						auto valueType = target.valueMetaType();
 						auto i = 0;
 
-						for (QVariant item: variant.value<QSequentialIterable>()) {
+						for (QVariant item: variant.value<QMetaSequence::Iterable>()) {
 							if (item.convert(valueType)) {
 								target.addValueAtEnd(targetv.data(), item.constData());
 							} else {

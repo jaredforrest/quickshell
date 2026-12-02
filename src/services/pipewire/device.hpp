@@ -1,5 +1,7 @@
 #pragma once
 
+Q_MOC_INCLUDE("services/pipewire/node.hpp")
+
 #include <functional>
 
 #include <pipewire/core.h>
