@@ -18,6 +18,7 @@ Toplevel::Toplevel(wlr::ToplevelHandle* handle, QObject* parent): QObject(parent
 	// clang-format off
 	QObject::connect(handle, &wlr::ToplevelHandle::closed, this, &Toplevel::onClosed);
 	QObject::connect(handle, &wlr::ToplevelHandle::appIdChanged, this, &Toplevel::appIdChanged);
+	QObject::connect(handle, &wlr::ToplevelHandle::foreignToplevelIdentifierChanged, this, &Toplevel::foreignToplevelIdentifierChanged);
 	QObject::connect(handle, &wlr::ToplevelHandle::titleChanged, this, &Toplevel::titleChanged);
 	QObject::connect(handle, &wlr::ToplevelHandle::parentChanged, this, &Toplevel::parentChanged);
 	QObject::connect(handle, &wlr::ToplevelHandle::activatedChanged, this, &Toplevel::activatedChanged);
@@ -38,6 +39,7 @@ void Toplevel::activate() { this->handle->activate(); }
 void Toplevel::close() { this->handle->close(); }
 
 QString Toplevel::appId() const { return this->handle->appId(); }
+QString Toplevel::foreignToplevelIdentifier() const { return this->handle->foreignToplevelIdentifier(); }
 QString Toplevel::title() const { return this->handle->title(); }
 
 Toplevel* Toplevel::parent() const {

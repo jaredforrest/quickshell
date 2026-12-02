@@ -26,6 +26,8 @@ class ToplevelHandle;
 class Toplevel: public QObject {
 	Q_OBJECT;
 	Q_PROPERTY(QString appId READ appId NOTIFY appIdChanged);
+	/// Optional project-owned exact identity bridge. Empty means unavailable.
+	Q_PROPERTY(QString foreignToplevelIdentifier READ foreignToplevelIdentifier NOTIFY foreignToplevelIdentifierChanged);
 	Q_PROPERTY(QString title READ title NOTIFY titleChanged);
 	/// Parent toplevel if this toplevel is a modal/dialog, otherwise null.
 	Q_PROPERTY(qs::wayland::toplevel::Toplevel* parent READ parent NOTIFY parentChanged);
@@ -79,6 +81,7 @@ public:
 	Q_INVOKABLE void unsetRectangle();
 
 	[[nodiscard]] QString appId() const;
+	[[nodiscard]] QString foreignToplevelIdentifier() const;
 	[[nodiscard]] QString title() const;
 	[[nodiscard]] Toplevel* parent() const;
 	[[nodiscard]] bool activated() const;
@@ -98,6 +101,7 @@ public:
 signals:
 	void closed();
 	void appIdChanged();
+	void foreignToplevelIdentifierChanged();
 	void titleChanged();
 	void parentChanged();
 	void activatedChanged();

@@ -1,4 +1,5 @@
 #include "wlr_toplevel.hpp"
+#include "identity_reply.hpp"
 #include <cstddef>
 
 #include <private/qwaylanddisplay_p.h>
@@ -15,6 +16,8 @@
 #include <qtmetamacros.h>
 #include <qwaylandclientextension.h>
 #include <wayland-util.h>
+#include <wayland-client-core.h>
+#include <utility>
 
 #include "../../core/logcat.hpp"
 #include "qwayland-wlr-foreign-toplevel-management-unstable-v1.h"
@@ -23,6 +26,53 @@
 namespace qs::wayland::toplevel::wlr {
 
 QS_LOGGING_CATEGORY(logToplevelManagement, "quickshell.wayland.toplevelManagement", QtWarningMsg);
+
+IdentityManager::IdentityManager(): QWaylandClientExtensionTemplate(1) {
+	// Qt marks a removed global inactive but does not retire its generated
+	// wrapper. Retire before live handles clear/reissue on a replacement global.
+	QObject::connect(this, &QWaylandClientExtension::activeChanged, this, [this] {
+		if (!this->isActive() && this->isInitialized()) this->destroy();
+	});
+	this->initialize();
+}
+IdentityManager* IdentityManager::instance() {
+	static auto* instance = new IdentityManager(); // NOLINT
+	return instance;
+}
+
+ToplevelHandle::ToplevelHandle() {
+	QObject::connect(IdentityManager::instance(), &QWaylandClientExtension::activeChanged,
+	    this, &ToplevelHandle::resolveIdentity);
+}
+
+QString ToplevelHandle::foreignToplevelIdentifier() const { return this->mForeignToplevelIdentifier; }
+
+void ToplevelHandle::resolveIdentity() {
+	const auto generation = ++this->identityGeneration;
+	delete this->identityReply.data();
+	this->identityReply = nullptr;
+	const bool changed = !this->mForeignToplevelIdentifier.isEmpty();
+	this->mForeignToplevelIdentifier.clear();
+	QPointer<ToplevelHandle> self(this);
+	if (changed) emit this->foreignToplevelIdentifierChanged();
+	if (!self || generation != this->identityGeneration || !this->isInitialized()
+	    || !this->isReady || !IdentityManager::instance()->isActive()) return;
+	auto* proxy = IdentityManager::instance()->resolve(this->object());
+	QPointer<ToplevelHandle> owner(this);
+	this->identityReply = new IdentityReply(this, this->identityGeneration, proxy,
+	    [owner](IdentityReply* reply, quint64 generation, const QString& identifier) {
+		    if (owner) owner->completeIdentity(reply, generation, identifier);
+	    });
+}
+
+void ToplevelHandle::completeIdentity(IdentityReply* reply, quint64 generation, const QString& identifier) {
+	if (this->identityReply != reply || generation != this->identityGeneration
+	    || !IdentityManager::instance()->isActive()) return;
+	this->identityReply = nullptr;
+	if (this->mForeignToplevelIdentifier == identifier) return;
+	this->mForeignToplevelIdentifier = identifier;
+	emit this->foreignToplevelIdentifierChanged();
+}
 
 ToplevelManager::ToplevelManager(): QWaylandClientExtensionTemplate(3) { this->initialize(); }
 
@@ -168,12 +218,19 @@ void ToplevelHandle::zwlr_foreign_toplevel_handle_v1_done() {
 	this->isReady = true;
 
 	if (!wasReady) {
+		QPointer<ToplevelHandle> self(this);
+		this->resolveIdentity();
+		if (!self) return;
 		emit this->ready();
 	}
 }
 
 void ToplevelHandle::zwlr_foreign_toplevel_handle_v1_closed() {
 	qCDebug(logToplevelManagement) << this << "closed";
+	++this->identityGeneration;
+	delete this->identityReply.data();
+	this->identityReply = nullptr;
+	this->mForeignToplevelIdentifier.clear();
 	this->destroy();
 	emit this->closed();
 	delete this;

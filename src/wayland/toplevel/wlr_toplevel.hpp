@@ -2,6 +2,7 @@
 
 #include <qloggingcategory.h>
 #include <qobject.h>
+#include <qpointer.h>
 #include <qrect.h>
 #include <qscreen.h>
 #include <qstring.h>
@@ -14,10 +15,21 @@
 #include "../../core/logcat.hpp"
 #include "../output_tracking.hpp"
 #include "wayland-wlr-foreign-toplevel-management-unstable-v1-client-protocol.h"
+#include "qwayland-lumen-toplevel-identity-v1.h"
 
 namespace qs::wayland::toplevel::wlr {
 
 QS_DECLARE_LOGGING_CATEGORY(logToplevelManagement);
+
+class IdentityManager: public QWaylandClientExtensionTemplate<IdentityManager>,
+    public QtWayland::lumen_toplevel_identity_manager_v1 {
+	Q_OBJECT;
+public:
+	IdentityManager();
+	static IdentityManager* instance();
+};
+
+class IdentityReply;
 
 class ToplevelHandle
     : public QObject
@@ -25,6 +37,8 @@ class ToplevelHandle
 	Q_OBJECT;
 
 public:
+	ToplevelHandle();
+	[[nodiscard]] QString foreignToplevelIdentifier() const;
 	[[nodiscard]] QString appId() const;
 	[[nodiscard]] QString title() const;
 	[[nodiscard]] ToplevelHandle* parent() const;
@@ -49,6 +63,7 @@ signals:
 	void closed();
 
 	void appIdChanged();
+	void foreignToplevelIdentifierChanged();
 	void titleChanged();
 	void parentChanged();
 	void activatedChanged();
@@ -61,6 +76,12 @@ private slots:
 	void onRectWindowDestroyed();
 
 private:
+	friend class IdentityReply;
+	void resolveIdentity();
+	void completeIdentity(IdentityReply* reply, quint64 generation, const QString& identifier);
+	QPointer<QObject> identityReply;
+	quint64 identityGeneration = 0;
+	QString mForeignToplevelIdentifier;
 	void zwlr_foreign_toplevel_handle_v1_done() override;
 	void zwlr_foreign_toplevel_handle_v1_closed() override;
 	void zwlr_foreign_toplevel_handle_v1_app_id(const QString& appId) override;
