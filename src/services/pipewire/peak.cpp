@@ -421,4 +421,3 @@ void PwNodePeakMonitor::rebuildStream() {
 }
 
 } // namespace qs::service::pipewire
-
