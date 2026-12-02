@@ -12,6 +12,7 @@
 #include <qprocess.h>
 #include <qqmldebug.h>
 #include <qquickwindow.h>
+#include <QtQuick/private/qtquickglobal_p.h>
 #include <qstring.h>
 #include <qtenvironmentvariables.h>
 #include <qtextstream.h>
@@ -290,6 +291,10 @@ int launch(const LaunchArgs& args, char** argv) {
 
 	LogManager::initThreadLogging();
 	LogManager::initFs();
+
+	// Destroying the temporary core app clears Qt accessibility factories.
+	// Restore the Quick factory inside the new GUI application's lifetime.
+	QQuick_initializeModule();
 
 	QGuiApplication::setDesktopFileName(appId);
 
