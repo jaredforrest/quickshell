@@ -1,3 +1,4 @@
+#include "../startup_timing.hpp"
 #include <qapplication.h>
 #include <qcoreapplication.h>
 #include <qcryptographichash.h>
@@ -59,6 +60,7 @@ QString base36Encode(T number) {
 } // namespace
 
 int launch(const LaunchArgs& args, char** argv) {
+	qsStartupTiming("launch");
 	auto pathId = QCryptographicHash::hash(args.configPath.toUtf8(), QCryptographicHash::Md5).toHex();
 	auto shellId = QString(pathId);
 
@@ -279,6 +281,7 @@ int launch(const LaunchArgs& args, char** argv) {
 
 	QGuiApplication::setDesktopSettingsAware(pragmas.desktopSettingsAware);
 
+	qsStartupTiming("gui-init-begin");
 	QGuiApplication* app = nullptr;
 	auto qArgC = 0;
 
@@ -288,6 +291,7 @@ int launch(const LaunchArgs& args, char** argv) {
 		app = new QGuiApplication(qArgC, argv);
 	}
 
+	qsStartupTiming("gui-init-end");
 	LogManager::initThreadLogging();
 	LogManager::initFs();
 
@@ -304,7 +308,9 @@ int launch(const LaunchArgs& args, char** argv) {
 	// If we don't do that, attempts to get a QuickshellScreenInfo from a QScreen will fail in screenAdded bindings.
 	QuickshellTracked::init();
 
+	qsStartupTiming("plugins-begin");
 	QsEnginePlugin::initPlugins();
+	qsStartupTiming("plugins-end");
 
 	// Base window transparency appears to be additive.
 	// Use a fully transparent window with a colored rect.
@@ -317,7 +323,9 @@ int launch(const LaunchArgs& args, char** argv) {
 	qs::ipc::IpcServer::start();
 	QsPaths::instance()->createLock();
 
+	qsStartupTiming("root-begin");
 	auto root = RootWrapper(args.configPath, shellId);
+	qsStartupTiming("root-end");
 	QGuiApplication::setQuitOnLastWindowClosed(false);
 
 	exitDaemon(0);

@@ -1,3 +1,4 @@
+#include "../startup_timing.hpp"
 #include <algorithm>
 #include <array>
 #include <cerrno>
@@ -467,6 +468,7 @@ int ipcCommand(CommandState& cmd) {
 }
 
 int launchFromCommand(CommandState& cmd) {
+	qsStartupTiming("instance-selection-begin");
 	QString configPath;
 
 	auto r = locateConfigFile(cmd, configPath);
@@ -480,6 +482,7 @@ int launchFromCommand(CommandState& cmd) {
 		}
 	}
 
+	qsStartupTiming("instance-selection-end");
 	return launch(
 	    {
 	        .configPath = configPath,
@@ -493,8 +496,12 @@ int launchFromCommand(CommandState& cmd) {
 } // namespace
 
 int runCommand(int argc, char** argv) {
+	qsStartupTiming("command-state-begin");
 	auto state = CommandState();
+	qsStartupTiming("command-state-end");
+	qsStartupTiming("parse-begin");
 	if (auto ret = parseCommand(argc, argv, state); ret != 65535) return ret;
+	qsStartupTiming("parse-end");
 
 	if (state.misc.checkCompat) {
 		if (strcmp(qVersion(), QT_VERSION_STR) != 0) {
